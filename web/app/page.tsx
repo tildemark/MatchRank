@@ -38,7 +38,7 @@ const FEATURES = [
 
 const APK_DOWNLOAD_URL = process.env.NEXT_PUBLIC_APK_URL || '/downloads/matchrank-latest.apk';
 const PLAY_STORE_URL =
-  process.env.NEXT_PUBLIC_PLAY_STORE_URL || 'https://play.google.com/store/apps/details?id=com.matchrank.app';
+  process.env.NEXT_PUBLIC_PLAY_STORE_URL || 'https://play.google.com/store/apps/details?id=ph.vector4.matchrank';
 
 export default function HomePage() {
   return (
