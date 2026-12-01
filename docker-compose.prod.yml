@@ -16,6 +16,7 @@ services:
 
   web:
     container_name: matchrank-web
+    image: matchrank-web:v2
     build:
       context: ./web
       dockerfile: Dockerfile
