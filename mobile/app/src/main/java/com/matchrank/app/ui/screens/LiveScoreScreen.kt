@@ -22,6 +22,9 @@ fun LiveScoreScreen(store: MatchRankStore) {
     var opponentId by remember { mutableStateOf("p2") }
     val p1PartnerId = "p4"
     val p2PartnerId = "p5"
+    var isQuickLog by remember { mutableStateOf(false) }
+    var quickWinnerSlot by remember { mutableStateOf<Int?>(null) }
+    var quickScoreText by remember { mutableStateOf("") }
     var scoreState by remember(game, variant) { mutableStateOf(ScoringEngine.initial(game, variant.code)) }
     var activeDartPlayer by remember(game, variant) { mutableStateOf(1) }
     var savedBanner by remember { mutableStateOf<String?>(null) }
@@ -39,7 +42,29 @@ fun LiveScoreScreen(store: MatchRankStore) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Live Match Scorer", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                if (isQuickLog) "Quick Log Result" else "Live Match Scorer",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(
+                    selected = !isQuickLog,
+                    onClick = { isQuickLog = false; savedBanner = null },
+                    label = { Text("Live") }
+                )
+                FilterChip(
+                    selected = isQuickLog,
+                    onClick = { isQuickLog = true; savedBanner = null },
+                    label = { Text("Quick Log") }
+                )
+            }
+        }
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(GameType.entries) { g ->
@@ -81,6 +106,89 @@ fun LiveScoreScreen(store: MatchRankStore) {
             AssistChip(onClick = {}, label = { Text("Assigned: $selectedCourtName") })
         }
 
+        if (isQuickLog) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text("Opponent", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(store.players.filter { it.id != store.currentUserId }) { opp ->
+                            FilterChip(
+                                selected = opponentId == opp.id,
+                                onClick = { opponentId = opp.id },
+                                label = { Text(opp.name.substringBefore(" ")) }
+                            )
+                        }
+                    }
+
+                    Text("Who Won?", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = quickWinnerSlot == 1,
+                            onClick = { quickWinnerSlot = 1 },
+                            label = { Text("I Won") }
+                        )
+                        FilterChip(
+                            selected = quickWinnerSlot == 2,
+                            onClick = { quickWinnerSlot = 2 },
+                            label = { Text("${p2.name.substringBefore(" ")} Won") }
+                        )
+                        if (game == GameType.CHESS) {
+                            FilterChip(
+                                selected = quickWinnerSlot == 0,
+                                onClick = { quickWinnerSlot = 0 },
+                                label = { Text("Draw") }
+                            )
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = quickScoreText,
+                        onValueChange = { quickScoreText = it },
+                        label = { Text("Final Score (optional, e.g. 5-3 or 21-18, 21-15)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Button(
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = quickWinnerSlot != null,
+                        onClick = {
+                            val slot = quickWinnerSlot ?: return@Button
+                            val summary = quickScoreText.trim().ifEmpty {
+                                when (slot) {
+                                    1 -> "$p1Label won"
+                                    2 -> "$p2Label won"
+                                    else -> "Draw"
+                                }
+                            }
+                            store.recordMatch(
+                                game = game,
+                                mode = mode,
+                                player1Id = p1.id,
+                                player2Id = p2.id,
+                                winnerSlot = slot,
+                                scoreSummary = summary,
+                                courtName = selectedCourtName,
+                                variant = variant.code,
+                                player1PartnerId = if (variant.isDoubles) p1PartnerId else null,
+                                player2PartnerId = if (variant.isDoubles) p2PartnerId else null
+                            )
+                            savedBanner = "Quick result saved! Elo updated for ${game.displayName} ${variant.label} (${mode.label})."
+                            quickWinnerSlot = null
+                            quickScoreText = ""
+                        }
+                    ) {
+                        Text("Save Result & Update Elo")
+                    }
+                }
+            }
+        } else {
         // Scoreboard Card
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -228,11 +336,12 @@ fun LiveScoreScreen(store: MatchRankStore) {
                 Text("Submit & Update Elo")
             }
             OutlinedButton(onClick = {
-                scoreState = ScoringEngine.initial(game)
+                scoreState = ScoringEngine.initial(game, variant.code)
                 savedBanner = null
             }) {
                 Text("Reset")
             }
+        }
         }
 
         savedBanner?.let {
