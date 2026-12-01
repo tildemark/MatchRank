@@ -15,6 +15,7 @@ services:
       retries: 10
 
   web:
+    container_name: matchrank-web
     build:
       context: ./web
       dockerfile: Dockerfile
@@ -24,12 +25,19 @@ services:
         condition: service_healthy
     ports:
       - "${APP_PORT:-3330}:3000"
+    networks:
+      - default
+      - net
     environment:
       NODE_ENV: production
       DATABASE_URL: postgresql://${POSTGRES_USER:-matchrank}:${POSTGRES_PASSWORD:-matchrank_secret}@db:5432/${POSTGRES_DB:-matchrank}?schema=public
       SESSION_SECRET: ${SESSION_SECRET:-change-me-to-a-long-random-secret}
-      NEXT_PUBLIC_PLAY_STORE_URL: ${NEXT_PUBLIC_PLAY_STORE_URL:-https://play.google.com/store/apps/details?id=com.matchrank.app}
+      NEXT_PUBLIC_PLAY_STORE_URL: ${NEXT_PUBLIC_PLAY_STORE_URL:-https://play.google.com/store/apps/details?id=ph.vector4.matchrank}
       NEXT_PUBLIC_APK_URL: ${NEXT_PUBLIC_APK_URL:-/downloads/matchrank-latest.apk}
 
 volumes:
   matchrank_pgdata:
+
+networks:
+  net:
+    external: true
