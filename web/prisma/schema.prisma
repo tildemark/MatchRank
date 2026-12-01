@@ -1,0 +1,261 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum GameType {
+  CHESS
+  DARTS
+  BADMINTON
+  TENNIS
+  PICKLEBALL
+  BILLIARDS
+}
+
+enum MatchMode {
+  CASUAL
+  RANKED
+}
+
+enum MatchStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum TournamentFormat {
+  SINGLE_ELIMINATION
+  DOUBLE_ELIMINATION
+  ROUND_ROBIN
+  SWISS
+}
+
+enum TournamentStatus {
+  DRAFT
+  REGISTRATION
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum ChallengeStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  COMPLETED
+  EXPIRED
+}
+
+enum CourtStatus {
+  AVAILABLE
+  OCCUPIED
+  RESERVED
+  MAINTENANCE
+}
+
+model User {
+  id          String   @id @default(uuid())
+  name        String
+  username    String   @unique
+  email       String?  @unique
+  role        UserRole @default(USER)
+  avatarUrl   String?
+  bio         String?
+  country     String?  // e.g. "Philippines"
+  region      String?  // e.g. "Metro Manila"
+  city        String?  // e.g. "Mandaluyong"
+  community   String?  // e.g. "Brgy. Highway Hills" (Barangay / Neighborhood / Town)
+  isGuest     Boolean  @default(false)
+  claimCode   String?  @unique
+  pinHash     String?
+  qrCode      String   @unique @default(uuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  ratings                 Rating[]
+  matchesAsPlayer1        Match[]                  @relation("Player1")
+  matchesAsPlayer2        Match[]                  @relation("Player2")
+  matchesAsPlayer1Partner Match[]                  @relation("Player1Partner")
+  matchesAsPlayer2Partner Match[]                  @relation("Player2Partner")
+  wonMatches              Match[]                  @relation("Winner")
+  sentChallenges       Challenge[]              @relation("Challenger")
+  receivedChallenges   Challenge[]              @relation("Challenged")
+  tournamentEntries    TournamentParticipant[]
+  createdVenues           Venue[]
+  achievements            UserAchievement[]
+
+  @@index([country, region, city, community])
+}
+
+model Rating {
+  id             String    @id @default(uuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game           GameType
+  variant        String    @default("DEFAULT")
+  mode           MatchMode @default(RANKED)
+
+  elo            Int       @default(1200)
+  peakElo        Int       @default(1200)
+  gamesPlayed    Int       @default(0)
+  wins           Int       @default(0)
+  losses         Int       @default(0)
+  draws          Int       @default(0)
+  currentStreak  Int       @default(0)
+  maxStreak      Int       @default(0)
+
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([userId, game, variant, mode])
+  @@index([game, variant, mode, elo(sort: Desc)])
+}
+
+model Venue {
+  id          String   @id @default(uuid())
+  name        String
+  address     String
+  latitude    Float
+  longitude   Float
+  description String?
+  createdById String?
+  createdBy   User?    @relation(fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+
+  courts      Court[]
+  tournaments Tournament[]
+  challenges  Challenge[]
+}
+
+model Court {
+  id            String      @id @default(uuid())
+  venueId       String
+  venue         Venue       @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  name          String      // e.g. "Court 1", "Board A", "Oche 2"
+  game          GameType
+  status        CourtStatus @default(AVAILABLE)
+  isIndoor      Boolean     @default(true)
+
+  matches       Match[]
+}
+
+model Tournament {
+  id          String           @id @default(uuid())
+  name        String
+  game        GameType
+  variant     String           @default("DEFAULT")
+  mode        MatchMode        @default(RANKED)
+  format      TournamentFormat @default(SINGLE_ELIMINATION)
+  status      TournamentStatus @default(REGISTRATION)
+  maxPlayers  Int              @default(16)
+  startDate   DateTime
+  endDate     DateTime?
+  venueId     String?
+  venue       Venue?           @relation(fields: [venueId], references: [id])
+  createdAt   DateTime         @default(now())
+
+  participants TournamentParticipant[]
+  matches      Match[]
+}
+
+model TournamentParticipant {
+  id           String     @id @default(uuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  seed         Int?
+  points       Int        @default(0)
+  eliminated   Boolean    @default(false)
+
+  @@unique([tournamentId, userId])
+}
+
+model Match {
+  id               String      @id @default(uuid())
+  game             GameType
+  variant          String      @default("DEFAULT")
+  mode             MatchMode   @default(RANKED)
+  status           MatchStatus @default(SCHEDULED)
+
+  player1Id        String
+  player1          User        @relation("Player1", fields: [player1Id], references: [id])
+  player1PartnerId String?
+  player1Partner   User?       @relation("Player1Partner", fields: [player1PartnerId], references: [id])
+  player2Id        String
+  player2          User        @relation("Player2", fields: [player2Id], references: [id])
+  player2PartnerId String?
+  player2Partner   User?       @relation("Player2Partner", fields: [player2PartnerId], references: [id])
+  winnerId         String?
+  winner           User?       @relation("Winner", fields: [winnerId], references: [id])
+  isDraw           Boolean     @default(false)
+
+  // Game-specific score payload (sets, games, dart legs, chess result, etc.)
+  scoreSummary  String?     // e.g. "21-18, 19-21, 21-15" or "6-4, 6-2" or "501 (3-1)"
+  scoreDetails  Json?
+
+  eloDelta      Int         @default(0)
+
+  scheduledAt   DateTime?
+  startedAt     DateTime?
+  completedAt   DateTime?
+
+  courtId       String?
+  court         Court?      @relation(fields: [courtId], references: [id])
+
+  tournamentId  String?
+  tournament    Tournament? @relation(fields: [tournamentId], references: [id])
+  roundNumber   Int?
+  bracketSlot   Int?
+
+  createdAt     DateTime    @default(now())
+
+  @@index([game, variant, mode, completedAt(sort: Desc)])
+}
+
+model Challenge {
+  id            String          @id @default(uuid())
+  challengerId  String
+  challenger    User            @relation("Challenger", fields: [challengerId], references: [id])
+  challengedId  String
+  challenged    User            @relation("Challenged", fields: [challengedId], references: [id])
+  game          GameType
+  variant       String          @default("DEFAULT")
+  mode          MatchMode       @default(RANKED)
+  status        ChallengeStatus @default(PENDING)
+  venueId       String?
+  venue         Venue?          @relation(fields: [venueId], references: [id])
+  proposedTime  DateTime?
+  message       String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+}
+
+model Achievement {
+  id          String            @id @default(uuid())
+  code        String            @unique
+  name        String
+  description String
+  icon        String
+  game        GameType?
+  users       UserAchievement[]
+}
+
+model UserAchievement {
+  id            String      @id @default(uuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievementId String
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+  unlockedAt    DateTime    @default(now())
+
+  @@unique([userId, achievementId])
+}

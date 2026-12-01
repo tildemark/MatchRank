@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: matchrank_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: matchrank
+      POSTGRES_PASSWORD: matchrank_secret
+      POSTGRES_DB: matchrank_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - matchrank_pgdata:/var/lib/postgresql/data
+
+volumes:
+  matchrank_pgdata:
