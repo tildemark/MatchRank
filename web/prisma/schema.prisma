@@ -223,10 +223,11 @@ model Match {
 
 model Challenge {
   id            String          @id @default(uuid())
+  inviteCode    String?         @unique
   challengerId  String
   challenger    User            @relation("Challenger", fields: [challengerId], references: [id])
-  challengedId  String
-  challenged    User            @relation("Challenged", fields: [challengedId], references: [id])
+  challengedId  String?
+  challenged    User?           @relation("Challenged", fields: [challengedId], references: [id])
   game          GameType
   variant       String          @default("DEFAULT")
   mode          MatchMode       @default(RANKED)
