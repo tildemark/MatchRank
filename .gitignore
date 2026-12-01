@@ -22,6 +22,7 @@ local.properties
 *.aab
 *.keystore
 *.jks
+key.properties
 .idea/
 *.iml
 
