@@ -32,16 +32,24 @@ jobs:
           gradle-version: '8.13'
 
       - name: Decode Release Keystore (if configured in Secrets)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          mkdir -p keystore
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > keystore/matchrank-release.jks
-          cat <<EOF > key.properties
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            mkdir -p keystore
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > keystore/matchrank-release.jks
+            cat <<EOF > key.properties
           storeFile=keystore/matchrank-release.jks
-          storePassword=${{ secrets.ANDROID_STORE_PASSWORD }}
-          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
-          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          storePassword=$ANDROID_STORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
           EOF
+          else
+            echo "No release keystore secret configured; building unsigned release."
+          fi
 
       - name: Build Release AAB and APK
         run: gradle bundleRelease assembleRelease
