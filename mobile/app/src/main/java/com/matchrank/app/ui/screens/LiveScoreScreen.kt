@@ -13,6 +13,7 @@ import com.matchrank.app.data.MatchRankStore
 import com.matchrank.app.domain.ScoringEngine
 import com.matchrank.app.model.GameType
 import com.matchrank.app.model.MatchMode
+import com.matchrank.app.ui.components.PlayerAvatar
 
 @Composable
 fun LiveScoreScreen(store: MatchRankStore) {
@@ -210,6 +211,8 @@ fun LiveScoreScreen(store: MatchRankStore) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        PlayerAvatar(player = p1, size = 44.dp)
+                        Spacer(Modifier.height(4.dp))
                         Text(p1Label, fontWeight = FontWeight.Bold)
                         Text(
                             text = scoreState.formatPoint(1),
@@ -225,6 +228,8 @@ fun LiveScoreScreen(store: MatchRankStore) {
                     Text("VS", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        PlayerAvatar(player = p2, size = 44.dp)
+                        Spacer(Modifier.height(4.dp))
                         Text(p2Label, fontWeight = FontWeight.Bold)
                         Text(
                             text = scoreState.formatPoint(2),

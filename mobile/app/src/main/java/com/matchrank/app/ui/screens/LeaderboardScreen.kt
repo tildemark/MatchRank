@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.matchrank.app.data.MatchRankStore
 import com.matchrank.app.model.GameType
 import com.matchrank.app.model.MatchMode
+import com.matchrank.app.ui.components.PlayerAvatar
 
 @Composable
 fun LeaderboardScreen(
@@ -96,7 +97,9 @@ fun LeaderboardScreen(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
                             )
-                            Spacer(Modifier.width(12.dp))
+                            Spacer(Modifier.width(10.dp))
+                            PlayerAvatar(player = player, size = 38.dp)
+                            Spacer(Modifier.width(10.dp))
                             Column {
                                 Text(player.name, fontWeight = FontWeight.SemiBold)
                                 Text(

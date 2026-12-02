@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.matchrank.app.data.MatchRankStore
 import com.matchrank.app.model.ChallengeStatus
+import com.matchrank.app.ui.components.PlayerAvatar
 
 @Composable
 fun ChallengesRivalsScreen(store: MatchRankStore) {
@@ -69,13 +70,16 @@ fun ChallengesRivalsScreen(store: MatchRankStore) {
                         .padding(14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column {
-                        Text(stat.rival.name, fontWeight = FontWeight.Bold)
-                        Text(
-                            text = "H2H: ${stat.myWins}W - ${stat.rivalWins}L - ${stat.draws}D (${stat.totalMatches} matches)",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PlayerAvatar(player = stat.rival, size = 38.dp)
+                        Column {
+                            Text(stat.rival.name, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = "H2H: ${stat.myWins}W - ${stat.rivalWins}L - ${stat.draws}D (${stat.totalMatches} matches)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                     Text(
                         text = "${if (stat.netEloExchanged >= 0) "+" else ""}${stat.netEloExchanged} ELO",
