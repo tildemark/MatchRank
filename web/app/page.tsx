@@ -36,7 +36,9 @@ const FEATURES = [
   },
 ];
 
-const APK_DOWNLOAD_URL = process.env.NEXT_PUBLIC_APK_URL || '/downloads/matchrank-latest.apk';
+const APK_DOWNLOAD_URL =
+  process.env.NEXT_PUBLIC_APK_URL ||
+  'https://github.com/tildemark/MatchRank/releases/latest/download/app-release.apk';
 const PLAY_STORE_URL =
   process.env.NEXT_PUBLIC_PLAY_STORE_URL || 'https://play.google.com/store/apps/details?id=ph.vector4.matchrank';
 
