@@ -66,6 +66,6 @@ export async function getSessionUser() {
   if (!payload) return null;
   return prisma.user.findUnique({
     where: { id: payload.userId },
-    select: { id: true, name: true, username: true, email: true, role: true },
+    select: { id: true, name: true, username: true, email: true, role: true, avatarUrl: true },
   });
 }

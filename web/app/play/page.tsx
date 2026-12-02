@@ -41,6 +41,7 @@ interface SessionUser {
   name: string;
   username: string;
   role: 'USER' | 'ADMIN';
+  avatarUrl?: string | null;
 }
 
 interface LeaderboardRow {
@@ -127,6 +128,47 @@ export default function PlayPortalPage() {
   async function handleLogout() {
     await fetch('/api/auth/logout', { method: 'POST' });
     setUser(null);
+  }
+
+  async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setStatusMsg('Uploading profile picture...');
+
+    // Resize to 256x256 JPEG client-side for fast, compact storage
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    img.onload = async () => {
+      try {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        }
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        const res = await fetch('/api/profile/avatar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ avatarUrl: dataUrl }),
+        });
+        const data = await res.json();
+        if (res.ok && data.user) {
+          setUser(data.user);
+          setStatusMsg('Profile picture updated!');
+        } else {
+          setStatusMsg(data.error || 'Could not update profile picture.');
+        }
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+    img.src = objectUrl;
   }
 
   async function handleScheduleMatch(e: React.FormEvent) {
@@ -253,6 +295,55 @@ export default function PlayPortalPage() {
                 </p>
               )}
             </form>
+          </div>
+        )}
+
+        {user && (
+          <div
+            className="card"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 16,
+              marginBottom: 20,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              {user.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt={user.name}
+                  style={{ width: 52, height: 52, borderRadius: '50%', objectFit: 'cover', border: '2px solid #38bdf8' }}
+                />
+              ) : (
+                <div
+                  style={{
+                    width: 52,
+                    height: 52,
+                    borderRadius: '50%',
+                    background: 'linear-gradient(135deg, #38bdf8, #6366f1)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: 800,
+                    fontSize: 20,
+                    color: '#04111f',
+                  }}
+                >
+                  {user.name.slice(0, 1).toUpperCase()}
+                </div>
+              )}
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 16 }}>{user.name}</div>
+                <div style={{ color: '#94a3b8', fontSize: 13 }}>@{user.username}</div>
+              </div>
+            </div>
+            <label className="btn btn-secondary" style={{ padding: '8px 14px', fontSize: 13 }}>
+              📷 Change Photo
+              <input type="file" accept="image/*" onChange={handleAvatarChange} style={{ display: 'none' }} />
+            </label>
           </div>
         )}
 

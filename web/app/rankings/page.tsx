@@ -88,6 +88,7 @@ interface LeaderboardRow {
     id: string;
     name: string;
     username: string;
+    avatarUrl?: string | null;
     country?: string | null;
     region?: string | null;
     city?: string | null;
@@ -357,8 +358,36 @@ function RankingsContent() {
                         #{i + 1}
                       </td>
                       <td style={{ padding: '12px 8px' }}>
-                        <strong>{row.user.name}</strong>{' '}
-                        <span style={{ color: '#94a3b8' }}>@{row.user.username}</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          {row.user.avatarUrl ? (
+                            <img
+                              src={row.user.avatarUrl}
+                              alt={row.user.name}
+                              style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover' }}
+                            />
+                          ) : (
+                            <div
+                              style={{
+                                width: 32,
+                                height: 32,
+                                borderRadius: '50%',
+                                background: '#1e293b',
+                                color: '#38bdf8',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontWeight: 700,
+                                fontSize: 13,
+                              }}
+                            >
+                              {row.user.name.slice(0, 1).toUpperCase()}
+                            </div>
+                          )}
+                          <div>
+                            <strong>{row.user.name}</strong>{' '}
+                            <span style={{ color: '#94a3b8' }}>@{row.user.username}</span>
+                          </div>
+                        </div>
                       </td>
                       <td style={{ padding: '12px 8px', color: '#94a3b8' }}>{loc || '—'}</td>
                       <td style={{ padding: '12px 8px' }}>

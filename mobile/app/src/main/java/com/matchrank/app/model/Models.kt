@@ -70,7 +70,8 @@ data class Player(
     val username: String,
     val bio: String = "",
     val qrCode: String = "MR-${id.take(6).uppercase()}",
-    val pin: String = "1234"
+    val pin: String = "1234",
+    val avatarUri: String? = null
 )
 
 data class PlayerRating(

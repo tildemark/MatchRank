@@ -130,6 +130,13 @@ class MatchRankStore {
 
     fun playerById(id: String): Player = players.firstOrNull { it.id == id } ?: players.first()
 
+    fun updateCurrentUserAvatar(uri: String) {
+        val idx = players.indexOfFirst { it.id == currentUserId }
+        if (idx != -1) {
+            players[idx] = players[idx].copy(avatarUri = uri)
+        }
+    }
+
     fun leaderboardFor(
         game: GameType,
         mode: MatchMode,
